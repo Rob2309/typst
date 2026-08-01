@@ -8,8 +8,7 @@ use typst_utils::NonZeroExt;
 use crate::diag::{SourceResult, bail};
 use crate::engine::Engine;
 use crate::foundations::{
-    Content, Element, NativeElement, Packed, Selector, ShowSet, Smart, StyleChain,
-    Styles, Synthesize, cast, elem, scope, select_where,
+    Content, Element, NativeElement, Packed, Repr, Selector, ShowSet, Smart, StyleChain, Styles, Synthesize, cast, elem, scope, select_where,
 };
 use crate::introspection::{Count, Counter, CounterKey, CounterUpdate, Location};
 use crate::layout::{
@@ -507,7 +506,7 @@ impl Outlinable for Packed<FigureElem> {
 ///   caption: [A rectangle],
 /// )
 /// ```
-#[elem(name = "caption", since = "0.8.0", Locatable, Tagged, Synthesize)]
+#[elem(name = "caption", since = "0.8.0", Locatable, Tagged, Synthesize, Repr)]
 pub struct FigureCaption {
     /// The caption's position in the figure. Either `{top}` or `{bottom}`.
     ///
@@ -592,6 +591,12 @@ pub struct FigureCaption {
     #[internal]
     #[synthesized]
     pub figure_location: Option<Location>,
+}
+
+impl Repr for FigureCaption {
+    fn repr(&self) -> EcoString {
+        self.body.repr()
+    }
 }
 
 impl Packed<FigureCaption> {

@@ -629,8 +629,26 @@ impl Repr for Content {
                 .0
                 .handle()
                 .fields()
-                .filter_map(|field| field.get().map(|v| (field.name, v.repr())))
-                .map(|(name, value)| eco_format!("{name}: {value}"))
+                .filter(|field| field.get().is_some())
+                .map(|field| {
+                    let (name, value) = (field.name, field.get().unwrap().repr());
+                    match (field.positional, field.variadic) {
+                        (false, false) => eco_format!("{name}: {value}"),
+                        (true, false) => value,
+                        (false, true) => {
+                            unreachable!("named arguments cannot be variadic")
+                        }
+                        (true, true) => {
+                            let Value::Array(arr) = field.get().unwrap() else {
+                                // is this even possible?
+                                return value;
+                            };
+
+                            let values = arr.iter().map(|v| v.repr()).collect::<Vec<_>>();
+                            repr::pretty_comma_list(&values, false).into()
+                        }
+                    }
+                })
                 .collect::<Vec<_>>();
             eco_format!(
                 "{}{}",
@@ -746,11 +764,10 @@ impl Repr for SequenceElem {
         if self.children.is_empty() {
             "[]".into()
         } else {
-            let elements = crate::foundations::repr::pretty_array_like(
+            let elements = crate::foundations::repr::pretty_sequence_like(
                 &self.children.iter().map(|c| c.repr()).collect::<Vec<_>>(),
-                false,
             );
-            eco_format!("sequence{elements}")
+            elements.into()
         }
     }
 }

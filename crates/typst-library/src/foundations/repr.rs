@@ -197,6 +197,36 @@ pub fn pretty_comma_list(pieces: &[impl AsRef<str>], trailing_comma: bool) -> St
     buf
 }
 
+/// Formats a space-separated list with optional item prefix.
+///
+/// Tries to format horizontally, but falls back to vertical formatting if the
+/// pieces are too long.
+pub fn pretty_space_list(pieces: &[impl AsRef<str>], piece_prefix: &str) -> String {
+    const MAX_WIDTH: usize = 50;
+
+    let mut buf = String::new();
+    let len = pieces.iter().map(|s| s.as_ref().len()).sum::<usize>()
+        + piece_prefix.len() * pieces.len() + pieces.len() - 1;
+
+    if len <= MAX_WIDTH {
+        for (i, piece) in pieces.iter().enumerate() {
+            if i > 0 {
+                buf.push_str(" ");
+            }
+            buf.push_str(piece_prefix);
+            buf.push_str(piece.as_ref());
+        }
+    } else {
+        for piece in pieces {
+            buf.push_str(piece_prefix);
+            buf.push_str(piece.as_ref().trim());
+            buf.push_str("\n");
+        }
+    }
+
+    buf
+}
+
 /// Formats an array-like construct.
 ///
 /// Tries to format horizontally, but falls back to vertical formatting if the
@@ -219,6 +249,31 @@ pub fn pretty_array_like(parts: &[impl AsRef<str>], trailing_comma: bool) -> Str
         buf.push_str(&list);
     }
     buf.push(')');
+    buf
+}
+
+/// Formats a sequence-like construct.
+///
+/// Tries to format horizontally, but falls back to vertical formatting if the
+/// pieces are too long.
+pub fn pretty_sequence_like(parts: &[impl AsRef<str>]) -> String {
+    let list = pretty_space_list(parts, "#");
+    let mut buf = String::new();
+    buf.push('[');
+    if list.contains('\n') {
+        buf.push('\n');
+        for (i, line) in list.lines().enumerate() {
+            if i > 0 {
+                buf.push('\n');
+            }
+            buf.push_str("  ");
+            buf.push_str(line);
+        }
+        buf.push('\n');
+    } else {
+        buf.push_str(&list);
+    }
+    buf.push(']');
     buf
 }
 
